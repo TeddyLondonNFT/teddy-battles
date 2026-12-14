@@ -21,7 +21,7 @@ async function ranked(body:Record<string,unknown>){
  if(!response.ok)throw Error(result.error||'Ranked request failed.');
  return result;
 }
-export default function RankedPreview(){
+function RankedPreviewEnabled(){
  const [address,setAddress]=useState('');
  const [token,setToken]=useState('');
  const [battle,setBattle]=useState<Battle|null>(null);
@@ -53,4 +53,9 @@ export default function RankedPreview(){
  <div className="rounded-xl border border-slate-700 bg-[#151c28] p-4"><h3 className="font-bold">Round history</h3>{state.history.map(r=><div key={r.turn} className="flex flex-wrap justify-between border-t border-slate-700 py-2 mt-2"><span>{label(r.trait)} · {r.kind}</span><span>{r.player} vs {r.rival} · {r.winner}</span></div>)}</div>
  </section>}
  </div></main>
+}
+
+export default function RankedPreview(){
+  if(process.env.NEXT_PUBLIC_CREW_RANKED_ENABLED === 'true') return <RankedPreviewEnabled />;
+  return <main className="min-h-screen bg-[#10141c] text-white p-6 sm:p-12"><div className="mx-auto max-w-xl rounded-xl bg-[#151c28] border border-amber-400/40 p-8"><p className="text-[#f7d17b] font-black tracking-widest text-sm">TEDDY LONDON · CREW</p><h1 className="text-4xl mt-2 font-black">Ranked play is paused</h1><p className="mt-4 text-slate-300">We are investigating a wallet security warning. No wallet connection or signature is requested during this review.</p><Link href="/crew-league/leaderboard" className="inline-block mt-6 rounded-lg bg-[#f7d17b] px-4 py-3 font-bold text-black">View Crew leaderboard</Link></div></main>;
 }
