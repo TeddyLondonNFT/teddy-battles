@@ -35,7 +35,7 @@ export default function CrewLeaderboard() {
         <div><p className="text-sm font-black tracking-[0.25em] text-[#e7b951]">TEDDY LONDON · TURF WARS</p>
           <h1 className="text-5xl sm:text-7xl mt-2" style={{fontFamily:'var(--font-bangers), sans-serif'}}>CREW LEADERBOARD</h1>
           <p className="mt-2 text-sm text-slate-300">One entry per wallet. Wins and total HP from all ranked Crew battles are combined. Practice battles do not count.</p></div>
-        <div className="flex flex-wrap items-center gap-4"><Link href="/crew-ranked" className="rounded-lg bg-[#f7d17b] px-4 py-2 text-sm font-black text-black">Ranked play status</Link><Link href="/" className="text-sm text-slate-300 underline underline-offset-4">Back to Turf Wars</Link></div>
+        <div className="flex flex-wrap items-center gap-4"><Link href="/crew-ranked" className="rounded-lg bg-[#f7d17b] px-4 py-2 text-sm font-black text-black">Ranked play status</Link><Link href="/crew-league/rules" className="text-sm font-bold text-[#f7d17b] underline underline-offset-4">How to play</Link><Link href="/" className="text-sm text-slate-300 underline underline-offset-4">Back to Turf Wars</Link></div>
       </header>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-lg bg-[#1a2230] p-1">{(['weekly','all'] as const).map(p=><button key={p} type="button" aria-pressed={period===p} onClick={()=>setPeriod(p)} className={'rounded-md px-5 py-2 font-bold '+(p===period?'bg-[#f7d17b] text-[#151515]':'text-slate-300')}>{p==='weekly'?'This week':'All time'}</button>)}</div>
