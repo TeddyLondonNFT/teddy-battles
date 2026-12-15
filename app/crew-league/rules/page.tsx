@@ -128,7 +128,7 @@ export default function CrewRulesPage() {
             <h3 className="font-black text-sky-200">Practice mode</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-200">Play as often as you like with demonstration stats. Practice uses no wallet, consumes no ranked allowance and never affects the leaderboard.</p>
           </div>
-          <Link href="/beta/wallet" className="mt-4 inline-block text-sm font-bold text-[#f7d17b] underline underline-offset-4">Test wallet connection</Link>
+          <Link href="/beta/sign-in" className="mt-4 inline-block text-sm font-bold text-[#f7d17b] underline underline-offset-4">Enter ranked Crew League</Link>
         </section>
 
         <div className="flex flex-wrap justify-center gap-3 pb-2">
