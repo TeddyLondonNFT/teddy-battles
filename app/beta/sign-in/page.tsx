@@ -6,6 +6,7 @@ import Link from 'next/link';
 type Provider={request:(args:{method:string;params?:unknown[]})=>Promise<unknown>;isCoinbaseWallet?:boolean;isMetaMask?:boolean;providers?:Provider[]};
 type Choice={name:string;provider:Provider};
 const ORIGIN='https://play.teddylondon.xyz';
+const SIGN_IN_URL=ORIGIN+'/beta/sign-in';
 const STATEMENT='Sign in to Teddy London Turf Wars ranked Crew battles. No transaction, NFT approval or gas fee.';
 function checkedWallet(p:Provider){
  return {request:async (args:{method:string;params?:unknown[]})=>{
@@ -15,14 +16,16 @@ function checkedWallet(p:Provider){
    if(typeof raw!=='string')throw Error('Invalid sign-in message.');
    let message=raw;
    if(/^0x[0-9a-f]+$/i.test(raw)){const bytes=Uint8Array.from(raw.slice(2).match(/.{2}/g)||[],s=>parseInt(s,16));message=new TextDecoder().decode(bytes);}
-   if(!message.startsWith('play.teddylondon.xyz wants you to sign in with your Ethereum account:')||!message.includes(STATEMENT)||!message.includes('URI: '+ORIGIN+'/beta/sign-in'))throw Error('Unexpected sign-in message blocked.');
+   if(!message.startsWith('play.teddylondon.xyz wants you to sign in with your Ethereum account:')||!message.includes(STATEMENT)||!message.split(/\r?\n/).includes('URI: '+SIGN_IN_URL))throw Error('Unexpected sign-in message blocked.');
    return p.request(args);
  }};
 }
 export default function CrewSignIn(){
  const [choices,setChoices]=useState<Choice[]>([]),[chosen,setChosen]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[official,setOfficial]=useState(false),[ready,setReady]=useState(false);
  useEffect(()=>{
-   setOfficial(location.origin===ORIGIN);
+   const onOfficialPage=location.origin===ORIGIN&&/^\/beta\/sign-in\/?$/.test(location.pathname);
+   setOfficial(onOfficialPage);
+   if(onOfficialPage&&location.href!==SIGN_IN_URL)history.replaceState(history.state,'',SIGN_IN_URL);
    const add=(provider:Provider,name:string)=>{if(typeof provider?.request!=='function')return;setChoices(old=>old.some(c=>c.provider===provider)?old:[...old,{provider,name:name.slice(0,80)}])};
    const announce=(e:Event)=>{const d=(e as CustomEvent).detail;if(d?.provider&&d?.info?.name)add(d.provider,String(d.info.name))};
    window.addEventListener('eip6963:announceProvider',announce);window.dispatchEvent(new Event('eip6963:requestProvider'));
@@ -34,10 +37,12 @@ export default function CrewSignIn(){
    if(busy||!official||!choices[chosen])return;
    setBusy(true);setError('');
    try{
+     if(location.origin!==ORIGIN||!/^\/beta\/sign-in\/?$/.test(location.pathname))throw Error('Open the official Crew League sign-in page.');
+     if(location.href!==SIGN_IN_URL)history.replaceState(history.state,'',SIGN_IN_URL);
      const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
      if(!url||!key||new URL(url).hostname!=='gomkziyezkocilqxpphj.supabase.co')throw Error('Ranked sign-in is not configured.');
      const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-     const {data,error:authError}=await client.auth.signInWithWeb3({chain:'ethereum',statement:STATEMENT,wallet:checkedWallet(choices[chosen].provider) as any});
+     const {data,error:authError}=await client.auth.signInWithWeb3({chain:'ethereum',statement:STATEMENT,wallet:checkedWallet(choices[chosen].provider) as any,options:{url:SIGN_IN_URL}});
      if(authError)throw authError;
      if(!data.session)throw Error('No verified wallet session returned.');
      const r=await fetch('/beta/ranked-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'sign-in',token:data.session.access_token})});
