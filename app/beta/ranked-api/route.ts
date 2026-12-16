@@ -23,7 +23,7 @@ export async function POST(request:Request){
    if(!result.ok||!/^0x[0-9a-f]{40}$/.test(result.data?.address||''))return reply({error:result.data?.error||'Wallet identity not verified'},result.status>=400?result.status:401);
    return reply({address:result.data.address},200,{'Set-Cookie':cookie(body.token,3600)});
   }
-  if(!['identity','roster','usage','start','turn','resume'].includes(body.action))return reply({error:'Unknown ranked action'},400);
+  if(!['identity','roster','usage','start','turn','resume','set-profile'].includes(body.action))return reply({error:'Unknown ranked action'},400);
   const token=request.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
   if(!validToken(token))return reply({error:'Sign in with your wallet to continue.'},401);
   const result=await callRanked(token,body);
