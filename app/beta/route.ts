@@ -7,7 +7,78 @@ function leaderboardPage(period:string,rows:Ranking[],failed:boolean) {
  const safeRows=rows.filter(r=>typeof r.wallet_address==='string'&&/^0x[0-9a-f]{40}$/.test(r.wallet_address)).map(r=>({rank:numeric(r.rank),wallet_address:r.wallet_address,street_name:typeof r.street_name==='string'&&/^[A-Za-z0-9][A-Za-z0-9 _-]{1,18}[A-Za-z0-9]$/.test(r.street_name)?r.street_name:null,wins:numeric(r.wins),losses:numeric(r.losses),draws:numeric(r.draws),games:numeric(r.games),total_hp:numeric(r.total_hp)}));
  const entries=safeRows.map(r=>{const wallet=r.wallet_address,player=r.street_name||wallet.slice(0,6)+'…'+wallet.slice(-4);return '<tr><td class="rank">#'+r.rank+'</td><th scope="row"><a class="wallet-rank" href="https://basescan.org/address/'+wallet+'" target="_blank" rel="noopener noreferrer" title="'+wallet+'">'+player+'</a></th><td class="win">'+r.wins+'</td><td>'+r.losses+'</td><td>'+r.draws+'</td><td>'+r.games+'</td><td class="hp">'+r.total_hp.toLocaleString('en-US',{maximumFractionDigits:2})+'</td></tr>'}).join('');
  const body=failed?'<div class="empty"><h2>Leaderboard temporarily unavailable</h2><p>Please try refreshing.</p></div>':safeRows.length===0?'<div class="empty"><h2>The streets are quiet.</h2><p>No ranked Crew battles recorded yet.</p><p>Practice battles do not count.</p></div>':'<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Wins</th><th>Losses</th><th>Draws</th><th>Played</th><th>Total HP</th></tr></thead><tbody>'+entries+'</tbody></table></div>';
- return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crew Leaderboard · Turf Wars</title><style> *{box-sizing:border-box}body{margin:0;background:linear-gradient(#0b121be8,#0b121bf5),url(https://teddylondon.xyz/turf-wars-assets/assets/turfwars_background.jpg) center/cover fixed;color:#f5f6fa;font:600 15px/1.45 Arial,sans-serif}main{max-width:930px;margin:auto;padding:30px 15px}header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;border-bottom:1px solid #f5cf7844;padding-bottom:20px;margin-bottom:24px}header img{width:180px;max-height:76px;object-fit:contain}h1{font-size:clamp(27px,5vw,47px);line-height:1;margin:0 0 7px;font-weight:950;letter-spacing:-1px;color:#f8d479}p{margin:5px 0;color:#bfc8d5}nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0}a{color:#f8d479;text-decoration:none}nav a,.back{display:inline-block;border:1px solid #59606b;border-radius:7px;padding:9px 15px;font-size:14px}.back{margin-left:auto}nav a.active{background:#f8d479;color:#231a09;border-color:#f8d479;font-weight:900}.panel{background:#101a28e8;border:1px solid #526071;border-radius:12px;overflow:hidden}.empty{text-align:center;padding:55px 20px}.empty h2{font-size:25px;margin:0 0 6px;color:#f8d479}.table-wrap{overflow-x:auto}table{width:100%;min-width:620px;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:12px 9px;border-bottom:1px solid #354153}thead{background:#243143;text-transform:uppercase;font-size:11px;color:#bbc4d1}.teddy{display:flex;align-items:center;gap:8px;white-space:nowrap}.teddy img{width:44px;height:44px;border-radius:5px;object-fit:cover}.wallet-rank{overflow-wrap:anywhere;white-space:normal;text-decoration:underline;text-underline-offset:3px}.rank,.hp{color:#f8d479;font-weight:900}.win{color:#54e3a4;font-weight:900}.note{font-size:12px;margin-top:15px}.status{color:#f8d479;background:#f8d47913;border:1px solid #f8d47944;border-radius:7px;padding:10px 13px;margin:12px 0}@media(max-width:600px){main{padding:18px 10px}header{gap:12px}header img{width:125px}.back{margin-left:0}.empty{padding:38px 12px}th,td{padding:9px 7px}}</style></head><body><main><header><img src="https://teddylondon.xyz/turf-wars-assets/assets/turfwars_logo.webp" alt="Turf Wars"><div><h1>CREW LEADERBOARD</h1><p>One entry per wallet · Ranked by wins, then total HP</p></div><a class="back" href="/beta">Back to practice</a></header><nav aria-label="Ranking period"><a class="'+(period==='weekly'?'active':'')+'" href="/beta?view=leaderboard&amp;period=weekly">This week</a><a class="'+(period==='all'?'active':'')+'" href="/beta?view=leaderboard&amp;period=all">All time</a><a href="/beta?view=leaderboard&amp;period='+period+'">Refresh</a></nav><p class="status">Ranked beta · <a href="/beta/sign-in">Sign in and battle</a> · Practice battles do not record scores.</p><section class="panel" aria-label="Crew rankings">'+body+'</section><p class="note">Weekly rankings reset Mondays at 00:00 UTC. Daily limit: five Teddys per wallet, three battles per Teddy. <a href="/crew-league/rules">How to play</a></p></main></body></html>';
+
+ return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crew Leaderboard · Turf Wars</title>
+<style>
+:root{color-scheme:dark;--gold:#f8d479;--muted:#d0c5b4}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;background:linear-gradient(180deg,#10182017 0%,#1018200d 50%,#13110e45 100%),url(https://teddylondon.xyz/turf-wars-assets/assets/turfwars_background.jpg) center/cover fixed;color:#f5f6fa;font:600 15px/1.45 Arial,Helvetica,sans-serif}
+.scenery{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.side-character{position:absolute;bottom:0;width:min(28.5vw,475px);max-height:77dvh;object-fit:contain;object-position:bottom;filter:drop-shadow(0 5px 12px #0007)}
+.side-left{left:0}.side-right{right:0}
+main{position:relative;z-index:1;width:min(930px,65vw);margin:auto;padding:clamp(30px,6vh,68px) 0 42px}
+.hero{display:flex;justify-content:center;align-items:center;margin:0 0 clamp(20px,4vh,38px)}
+.hero img{display:block;width:min(100%,740px);height:auto;max-height:29vh;object-fit:contain;filter:drop-shadow(0 5px 4px #0009)}
+.board{background:linear-gradient(145deg,#17140eeF,#0c0c0ef5 50%,#14110df2);border:1px solid #d3af695c;border-radius:16px;box-shadow:0 10px 32px #0008;padding:clamp(18px,2.5vw,30px);backdrop-filter:blur(7px)}
+.board-heading{text-align:center;margin:0 0 20px}
+h1{font-size:clamp(26px,3.5vw,46px);line-height:1.04;margin:0 0 7px;font-weight:950;letter-spacing:-.035em;color:var(--gold);text-shadow:0 2px 4px #0008}
+p{margin:5px 0;color:#d4d0c9}
+.board-heading p{font-size:14px}
+nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+a{color:var(--gold);text-decoration:none}
+nav a{display:inline-flex;min-height:42px;align-items:center;justify-content:center;border:1px solid #9b825565;border-radius:7px;padding:8px 14px;font-size:14px;background:#1b1815;color:#f8e2ae}
+nav a.active{background:var(--gold);color:#191209;border-color:var(--gold);font-weight:900}
+nav a:hover:not(.active){background:#3c3020;border-color:var(--gold)}
+a:focus-visible{outline:3px solid #ffdc7a;outline-offset:3px}
+nav .back{margin-left:auto}
+.status{color:#e9ddc2;background:#f8d4790b;border:1px solid #f8d47938;border-radius:7px;padding:10px 13px;margin:12px 0;font-size:13px}
+.status a{font-weight:900;text-decoration:underline;text-underline-offset:3px}
+.panel{background:#101215e8;border:1px solid #9b825565;border-radius:10px;overflow:hidden}
+.empty{text-align:center;padding:44px 16px}.empty h2{font-size:24px;margin:0 0 6px;color:var(--gold)}
+.table-wrap{overflow-x:auto}
+table{width:100%;min-width:550px;border-collapse:collapse;table-layout:fixed;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:13px 10px;border-bottom:1px solid #cdbb9330}
+thead{background:#30291e;text-transform:uppercase;font-size:11px;color:#f2deaf;letter-spacing:.035em}
+thead th:nth-child(1){width:10%}thead th:nth-child(2){width:30%}
+thead th:nth-child(n+3),tbody td:nth-child(n+3){text-align:center}
+tbody tr:nth-child(even){background:#ffffff05}tbody tr:first-child{background:#f8d4790c}
+tbody tr:hover{background:#f8d47915}tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+.wallet-rank{overflow-wrap:anywhere;white-space:normal;text-decoration:underline;text-underline-offset:3px}
+.rank,.hp{color:var(--gold);font-weight:900}.win{color:#54e3a4;font-weight:900}
+.note{font-size:12px;margin:15px 0 0;color:#d4cdbd;line-height:1.5}
+.note a{white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:1099px){main{width:min(850px,calc(100% - 36px))}.side-character{width:min(24vw,330px);max-height:65dvh}.hero img{width:min(84%,680px);max-height:27vh}}
+@media(max-width:600px){
+ body{background-position:center top;background-attachment:scroll}
+ .scenery{position:absolute;inset:0 0 auto;height:120px}
+ .side-character{width:clamp(54px,17vw,95px);max-height:110px;bottom:0}
+ main{width:calc(100% - 20px);padding:12px 0 24px}
+ .hero{min-height:108px;margin:0 0 9px}
+ .hero img{width:min(71%,360px);max-height:110px}
+ .board{padding:12px 10px 14px;border-radius:12px}
+ .board-heading{margin-bottom:14px}.board-heading h1{font-size:clamp(24px,6vw,34px)}.board-heading p{font-size:12px}
+ nav{gap:5px;justify-content:center}nav a{font-size:12px;padding:7px 9px;min-height:38px}nav .back{margin-left:0}
+ .status{font-size:12px;padding:8px 9px;margin:9px 0}
+ table{min-width:340px;font-size:12px}thead{font-size:9px;letter-spacing:0}th,td{padding:10px 4px}thead th:nth-child(1){width:10%}thead th:nth-child(2){width:30%}
+ .note{font-size:11px;margin-top:12px}.empty{padding:30px 12px}.empty h2{font-size:20px}
+}
+</style></head>
+<body>
+<div class="scenery" aria-hidden="true"><img class="side-character side-left" src="https://teddylondon.xyz/turf-wars-assets/assets/left-teddy.webp" alt=""><img class="side-character side-right" src="https://teddylondon.xyz/turf-wars-assets/assets/right-teddy.webp" alt=""></div>
+<main>
+<header class="hero"><img src="https://teddylondon.xyz/turf-wars-assets/assets/turfwars_logo.webp" alt="Teddy London Turf Wars Street League"></header>
+<section class="board" aria-labelledby="board-title">
+<header class="board-heading"><h1 id="board-title">CREW LEADERBOARD</h1><p>One entry per wallet · Ranked by wins, then total HP</p></header>
+<nav aria-label="Ranking period"><a class="${period==='weekly'?'active':''}" ${period==='weekly'?'aria-current="page"':''} href="/beta?view=leaderboard&amp;period=weekly">This week</a><a class="${period==='all'?'active':''}" ${period==='all'?'aria-current="page"':''} href="/beta?view=leaderboard&amp;period=all">All time</a><a href="/beta?view=leaderboard&amp;period=${period}">Refresh</a><a class="back" href="/beta">Back to practice</a></nav>
+<p class="status">Ranked beta · <a href="/beta/sign-in">Sign in and battle</a> · Practice battles do not record scores.</p>
+<section class="panel" aria-label="Crew rankings">${body}</section>
+<p class="note">Weekly rankings reset Mondays at 00:00 UTC. Daily limit: five Teddys per wallet, three battles per Teddy. <a href="/crew-league/rules">How to play</a></p>
+</section>
+</main></body></html>`;
 }
 export async function GET(request:Request) {
  const params=new URL(request.url).searchParams;
