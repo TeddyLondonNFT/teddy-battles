@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
 import Link from 'next/link';
+import { DEFAULT_TURF_ART, type DailyTurf } from '../../../lib/dailyTurf';
 
 type Provider={request:(args:{method:string;params?:unknown[]})=>Promise<unknown>;isCoinbaseWallet?:boolean;isMetaMask?:boolean;providers?:Provider[]};
 type Choice={name:string;provider:Provider};
@@ -24,6 +25,33 @@ function checkedWallet(p:Provider){
 export default function CrewSignIn(){
  const [choices,setChoices]=useState<Choice[]>([]),[chosen,setChosen]=useState<Provider|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[official,setOfficial]=useState(false),[ready,setReady]=useState(false);
  const selected=choices.find(c=>c.provider===chosen)??choices[0];
+ const [turf,setTurf]=useState<DailyTurf|null>(null);
+ const [countdown,setCountdown]=useState('');
+ useEffect(()=>{
+   let cancelled=false;
+   const preview=location.origin===ORIGIN?null:new URLSearchParams(location.search).get('preview');
+   const path='/beta?view=turf-state'+(preview?'&preview='+encodeURIComponent(preview):'');
+   async function load(){
+     try{
+       const response=await fetch(path,{cache:'no-store'});
+       if(!response.ok)return;
+       const data:DailyTurf=await response.json();
+       if(!cancelled)setTurf(data);
+     }catch{/* Original artwork is the fallback. */}
+   }
+   void load();
+   const poll=window.setInterval(load,60000);
+   return()=>{cancelled=true;window.clearInterval(poll)};
+ },[]);
+ useEffect(()=>{
+   if(!turf?.live)return;
+   function update(){
+     const s=Math.max(0,Math.ceil(((turf?.nextChange??0)-Date.now())/1000));
+     setCountdown([Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':'));
+   }
+   update();const timer=window.setInterval(update,1000);
+   return()=>window.clearInterval(timer);
+ },[turf]);
  useEffect(()=>{
    const onOfficialPage=location.origin===ORIGIN&&/^\/beta\/sign-in\/?$/.test(location.pathname);
    setOfficial(onOfficialPage);
@@ -53,10 +81,24 @@ export default function CrewSignIn(){
      location.assign('/beta?mode=ranked');
    }catch(e){setError(e instanceof Error?e.message:'Wallet sign-in was not completed.');setBusy(false)}
  }
- return <main className="min-h-screen px-4 py-6 sm:py-10 text-white bg-[#08121d]" style={{backgroundImage:"linear-gradient(#07121d33,#07121d59),url(https://teddylondon.xyz/turf-wars-assets/assets/turfwars_background.jpg)",backgroundSize:'cover',backgroundPosition:'center'}}>
-  <div className="mx-auto max-w-lg"><img src="https://teddylondon.xyz/turf-wars-assets/assets/turfwars_logo.webp" alt="Turf Wars" className="mx-auto mb-5 w-64" />
+ return <main className="turf-welcome min-h-screen relative isolate overflow-hidden px-4 py-6 sm:py-10 text-white bg-[#08121d]" style={{backgroundImage:`linear-gradient(#07121d33,#07121d59),url("${turf?.background??DEFAULT_TURF_ART.background}")`,backgroundSize:'cover',backgroundPosition:'center'}}>
+  <style>{`
+   .turf-welcome .welcome-character{position:absolute;bottom:0;width:min(27vw,470px);height:auto;max-height:74vh;object-fit:contain;object-position:bottom;pointer-events:none;filter:drop-shadow(0 5px 12px #0008)}
+   .turf-welcome .welcome-left{left:0;animation:welcome-in-left .8s cubic-bezier(.16,1,.3,1) both}
+   .turf-welcome .welcome-right{right:0;animation:welcome-in-right .8s cubic-bezier(.16,1,.3,1) .12s both}
+   @keyframes welcome-in-left{from{transform:translateX(-110%)}}
+   @keyframes welcome-in-right{from{transform:translateX(110%)}}
+   @media(max-width:767px){.turf-welcome .welcome-character{top:10px;bottom:auto;width:clamp(56px,17vw,110px);max-height:102px}}
+   @media(prefers-reduced-motion:reduce){.turf-welcome .welcome-character{animation:none}}
+  `}</style>
+  <img key={'left-'+(turf?.id??'default')} src={turf?.left??DEFAULT_TURF_ART.left} alt="" aria-hidden="true" className="welcome-character welcome-left"/>
+  <img key={'right-'+(turf?.id??'default')} src={turf?.right??DEFAULT_TURF_ART.right} alt="" aria-hidden="true" className="welcome-character welcome-right"/>
+  <div className="relative z-10 mx-auto max-w-lg"><img src="https://teddylondon.xyz/turf-wars-assets/assets/turfwars_logo.webp" alt="Turf Wars" className="mx-auto mb-5 w-64 max-w-[65%]" />
    <section className="rounded-2xl border border-slate-600 bg-[#101a28ee] p-5 sm:p-7">
-    <h1 className="text-center text-3xl font-black text-[#f8d479]">CREW LEAGUE</h1>
+    <h1 className="text-center text-3xl font-black uppercase text-[#f8d479]">{turf?.welcome??'Welcome to Turf Wars'}</h1>
+    {turf?.live&&<p className="mt-2 text-center text-sm text-[#f8d479]">Next turf in {countdown||'…'}</p>}
+    {turf?.preview&&<p className="mt-2 text-center text-xs text-[#f8d479]">Turf preview{!turf.assetsReady?' · Artwork pending':''}</p>}
+    {turf?.voice&&<button className="mx-auto mt-2 block text-sm text-[#f8d479] underline" type="button" onClick={()=>{void new Audio(turf.voice!).play().catch(()=>{})}}>Play welcome</button>}
     <p className="mt-2 text-center font-bold text-slate-300">Ranked beta · verify your wallet</p>
     <p className="mt-5 text-sm leading-relaxed text-slate-200">Sign one plain sign-in message to prove you own your wallet. No transaction, token approval, transfer or gas fee. Ranked battles will count towards the leaderboard and daily allowance.</p>
     {choices.length>1&&<label className="mt-4 block text-sm font-bold">Choose wallet<select className="mt-2 block w-full rounded-md border border-slate-600 bg-[#0b1420] p-3" value={selected?choices.indexOf(selected):0} disabled={busy} onChange={e=>setChosen(choices[Number(e.target.value)]?.provider??null)}>{choices.map((c,i)=><option value={i} key={i}>{c.name}</option>)}</select></label>}
@@ -66,3 +108,4 @@ export default function CrewSignIn(){
   </div>
  </main>
 }
+
