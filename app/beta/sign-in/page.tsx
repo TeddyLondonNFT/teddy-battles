@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
 import Link from 'next/link';
 import { DEFAULT_TURF_ART, type DailyTurf } from '../../../lib/dailyTurf';
@@ -27,6 +27,29 @@ export default function CrewSignIn(){
  const selected=choices.find(c=>c.provider===chosen)??choices[0];
  const [turf,setTurf]=useState<DailyTurf|null>(null);
  const [countdown,setCountdown]=useState('');
+ const welcomeAudio=useRef<HTMLAudioElement|null>(null);
+ const welcomePlayed=useRef(false);
+ const [welcomeError,setWelcomeError]=useState('');
+ function playWelcome(replay=false){
+   const audio=welcomeAudio.current;
+   if(!audio||(!replay&&welcomePlayed.current))return;
+   if(replay)audio.currentTime=0;
+   void audio.play().then(()=>{welcomePlayed.current=true;setWelcomeError('')}).catch(()=>{
+     if(replay)setWelcomeError('Tap to try the welcome audio again.');
+   });
+ }
+ useEffect(()=>{
+   if(!turf?.voice)return;
+   welcomePlayed.current=false;
+   setWelcomeError('');
+   const audio=new Audio(turf.voice);
+   audio.preload='auto';
+   welcomeAudio.current=audio;
+   // Autoplay where permitted; the replay button and wallet click cover browsers
+   // that require a direct user gesture before playing audio.
+   void audio.play().then(()=>{if(welcomeAudio.current===audio)welcomePlayed.current=true}).catch(()=>{});
+   return()=>{audio.pause();if(welcomeAudio.current===audio)welcomeAudio.current=null};
+ },[turf?.voice]);
  useEffect(()=>{
    let cancelled=false;
    const preview=location.origin===ORIGIN?null:new URLSearchParams(location.search).get('preview');
@@ -65,6 +88,7 @@ export default function CrewSignIn(){
  },[]);
  async function signIn(){
    if(busy||!official||!selected)return;
+   playWelcome();
    setBusy(true);setError('');
    try{
      if(location.origin!==ORIGIN||!/^\/beta\/sign-in\/?$/.test(location.pathname))throw Error('Open the official Crew League sign-in page.');
@@ -98,7 +122,8 @@ export default function CrewSignIn(){
     <h1 className="text-center text-3xl font-black uppercase text-[#f8d479]">{turf?.welcome??'Welcome to Turf Wars'}</h1>
     {turf?.live&&<p className="mt-2 text-center text-sm text-[#f8d479]">Next turf in {countdown||'…'}</p>}
     {turf?.preview&&<p className="mt-2 text-center text-xs text-[#f8d479]">Turf preview{!turf.assetsReady?' · Artwork pending':''}</p>}
-    {turf?.voice&&<button className="mx-auto mt-2 block text-sm text-[#f8d479] underline" type="button" onClick={()=>{void new Audio(turf.voice!).play().catch(()=>{})}}>Play welcome</button>}
+    {turf?.voice&&<button className="mx-auto mt-2 block text-sm text-[#f8d479] underline" type="button" onClick={()=>playWelcome(true)}>Play welcome</button>}
+    {welcomeError&&<p role="status" className="mt-1 text-center text-xs text-slate-300">{welcomeError}</p>}
     <p className="mt-2 text-center font-bold text-slate-300">Ranked beta · verify your wallet</p>
     <p className="mt-5 text-sm leading-relaxed text-slate-200">Sign one plain sign-in message to prove you own your wallet. No transaction, token approval, transfer or gas fee. Ranked battles will count towards the leaderboard and daily allowance.</p>
     {choices.length>1&&<label className="mt-4 block text-sm font-bold">Choose wallet<select className="mt-2 block w-full rounded-md border border-slate-600 bg-[#0b1420] p-3" value={selected?choices.indexOf(selected):0} disabled={busy} onChange={e=>setChosen(choices[Number(e.target.value)]?.provider??null)}>{choices.map((c,i)=><option value={i} key={i}>{c.name}</option>)}</select></label>}

@@ -41,8 +41,29 @@ export const CREWS: readonly Turf[] = [
   {id:'saitama-casuals', crew:'The Saitama Casuals', welcome:'Welcome to Saitama', crewIndex:18},
   {id:'east-tokyo-firm', crew:'The East Tokyo Firm', welcome:'Welcome to East Tokyo', crewIndex:19},
 ];
-// Start the rotation with the North Side, then continue in collection order.
-export const TURFS: readonly Turf[] = [...CREWS.slice(3), ...CREWS.slice(0,3)];
+// Keep CREWS in metadata order; only the daily schedule is reordered.
+// Day one Brooklyn, day two South Side, followed by a mixed regional circuit.
+export const TURF_ORDER = [
+  'brooklyn-front', 'south-side-union', 'northern-division', 'osaka-front',
+  'detroit-division', 'midlands-collective', 'yokohama-union', 'oakland-independents',
+  'mersey-independent', 'shinjuku-alliance', 'queens-alliance', 'clyde-casuals',
+  'kobe-independents', 'harbor-city-firm', 'south-coast-alliance', 'nagoya-division',
+  'borough-front', 'saitama-casuals', 'east-end-union', 'east-tokyo-firm',
+] as const;
+
+// All 19 new artwork sets use the exact assets in public/turfs.
+// The East End is the original Turf Wars backdrop and original side Teddys.
+export const TURFS: readonly Turf[] = TURF_ORDER.map(id => {
+  const crew = CREWS.find(t => t.id === id);
+  if (!crew) throw new Error('Unknown turf in daily rotation: ' + id);
+  const folder = '/turfs/' + id + '/';
+  const art = id === 'east-end-union' ? DEFAULT_TURF_ART : {
+    background: folder + 'background.webp',
+    left: folder + 'left.webp',
+    right: folder + 'right.webp',
+  };
+  return {...crew, ...art, voice: folder + 'welcome.mp3'};
+});
 export const HOME_BONUS = 5;
 export const HOME_TRAITS = ['aggression','loyalty','style','cuteness'] as const;
 
@@ -62,9 +83,8 @@ export function withHomeBonus<T extends Record<(typeof HOME_TRAITS)[number],numb
   return result;
 }
 
-// Intentionally unconfigured until all 20 turfs & the ranked server are ready.
-// Set to the agreed launch date (YYYY-MM-DD, UTC) in the release change.
-export const ROTATION_START: string | null = null;
+// Quiet Day 1 playtest, approved 18 December 2026. Midnight UTC is the daily boundary.
+export const ROTATION_START: string | null = '2026-12-18';
 const DAY = 86_400_000;
 
 export function rotationIndex(now: number, start: number, count: number): number {
@@ -82,15 +102,18 @@ export function nextUtcMidnight(now: number): number {
 export function rotationReady(turfs: readonly Turf[], start: string | null): boolean {
   return !!start && /^\d{4}-\d{2}-\d{2}$/.test(start) &&
     Number.isFinite(Date.parse(start + 'T00:00:00Z')) &&
+    new Date(start + 'T00:00:00Z').toISOString().slice(0,10) === start &&
     turfs.length === 20 && new Set(turfs.map(t => t.id)).size === 20 &&
     new Set(turfs.map(t => t.crew)).size === 20 &&
-    turfs.every(t => t.id && t.crew && t.welcome && t.background && t.left && t.right);
+    turfs.every(t => t.id && t.crew && t.welcome && t.background && t.left && t.right && t.voice);
 }
 
-export function dailyTurf(now: number = Date.now(), previewId?: string | null) {
+// The caller chooses the configured start date, never a ranked request parameter.
+// This pure resolver also lets tests exercise the full launch circuit in advance.
+export function resolveTurf(now: number, previewId: string | null | undefined, rotationStart: string | null) {
   const preview = TURFS.find(t => t.id === previewId);
-  const start = ROTATION_START ? Date.parse(ROTATION_START + 'T00:00:00Z') : NaN;
-  const live = rotationReady(TURFS, ROTATION_START) && now >= start;
+  const start = rotationStart ? Date.parse(rotationStart + 'T00:00:00Z') : NaN;
+  const live = rotationReady(TURFS, rotationStart) && now >= start;
   const turf = preview ?? (live ? TURFS[rotationIndex(now, start, TURFS.length)] : undefined);
   return {
     id: turf?.id ?? 'default',
@@ -101,10 +124,22 @@ export function dailyTurf(now: number = Date.now(), previewId?: string | null) {
     left: turf?.left ?? DEFAULT_TURF_ART.left,
     right: turf?.right ?? DEFAULT_TURF_ART.right,
     voice: turf?.voice ?? null,
-    assetsReady: !!(turf?.background&&turf?.left&&turf?.right),
+    assetsReady: !!(turf?.background&&turf?.left&&turf?.right&&turf?.voice),
     nextChange: nextUtcMidnight(now),
     live: live && !preview,
     preview: !!preview,
   };
+}
+// Safe initial playtest: Day 1 and 2 have verified uploads. Pause the new
+// rotation after Day 2 if the remaining release is not deployed in time.
+export const QUIET_PLAYTEST_DAYS = 2;
+export function dailyTurf(now: number = Date.now(), previewId?: string | null) {
+  const end = Date.parse(ROTATION_START + 'T00:00:00Z') + QUIET_PLAYTEST_DAYS * DAY;
+  const ready = TURFS.slice(0, QUIET_PLAYTEST_DAYS);
+  if (previewId && !ready.some(t => t.id === previewId)) {
+    const p=resolveTurf(now, previewId, null);
+    if(p.preview)return {...p,...DEFAULT_TURF_ART,voice:null,assetsReady:false};
+  }
+  return resolveTurf(now, previewId, now < end ? ROTATION_START : null);
 }
 export type DailyTurf = ReturnType<typeof dailyTurf>;
