@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
 import Link from 'next/link';
 import { DEFAULT_TURF_ART, type DailyTurf } from '../../../lib/dailyTurf';
+import TestWeekPrizes from './TestWeekPrizes';
 
 type Provider={request:(args:{method:string;params?:unknown[]})=>Promise<unknown>;isCoinbaseWallet?:boolean;isMetaMask?:boolean;providers?:Provider[]};
 type Choice={name:string;provider:Provider};
@@ -137,6 +138,7 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
     <button type="button" disabled={!official||!choices.length||busy} onClick={signIn} className="mt-5 w-full rounded-lg bg-[#f7d17b] p-3 font-black text-black disabled:opacity-50">{busy?'Waiting for wallet / verifying…':'Sign in with '+(selected?.name||'wallet')}</button>
     <div role="status" className="mt-4 text-sm text-slate-300">{!ready?null:!official?'Ranked sign-in is only available on the official play.teddylondon.xyz domain.':ready&&!choices.length?'No compatible wallet detected. Use your wallet’s in-app browser or browser extension.':error?<span className="text-red-300">{error} If you saw a warning, do not continue.</span>:busy?'Check your wallet and review the sign-in message.':null}</div>
    </section><nav className="mt-5 flex flex-wrap justify-center gap-4 text-sm text-[#f8d479]"><Link href="/play">Practice</Link><Link href="/play?view=leaderboard">Leaderboard</Link><Link href="/crew-league/rules">How to play</Link><Link href="/leagues">Classic leagues</Link></nav>
+   <TestWeekPrizes/>
   </div>
  </main>
 }
