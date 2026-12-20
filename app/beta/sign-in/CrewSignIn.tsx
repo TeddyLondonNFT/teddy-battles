@@ -26,6 +26,10 @@ function checkedWallet(p:Provider){
    return p.request(args);
  }};
 }
+// Cached images can be complete before React's onLoad handler attaches.
+function readyWelcomeCharacter(img:HTMLImageElement|null){
+ if(img?.complete&&img.naturalWidth)img.dataset.characterReady='true';
+}
 export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
  const [choices,setChoices]=useState<Choice[]>([]),[chosen,setChosen]=useState<Provider|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[official,setOfficial]=useState(false),[ready,setReady]=useState(false);
  const selected=choices.find(c=>c.provider===chosen)??choices[0];
@@ -112,19 +116,36 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
  }
  return <main data-turf-custom={turf.left.startsWith('/turfs/')&&turf.right.startsWith('/turfs/')?'true':'false'} data-turf-id={turf.id} className="turf-welcome min-h-screen relative isolate overflow-hidden px-4 py-6 sm:py-10 text-white bg-[#08121d]" style={{backgroundImage:`linear-gradient(#07121d33,#07121d59),url("${turf?.background??DEFAULT_TURF_ART.background}")`,backgroundSize:'cover',backgroundPosition:'center'}}>
   <style>{`
+   .turf-welcome .welcome-characters{display:contents;pointer-events:none}
    .turf-welcome .welcome-character{position:absolute;bottom:0;width:min(27vw,470px);height:auto;max-height:74vh;object-fit:contain;object-position:bottom;pointer-events:none;filter:drop-shadow(0 5px 12px #0008)}
    .turf-welcome .welcome-left{left:0;animation:welcome-in-left .8s cubic-bezier(.16,1,.3,1) both}
    .turf-welcome .welcome-right{right:0;animation:welcome-in-right .8s cubic-bezier(.16,1,.3,1) .12s both}
    @keyframes welcome-in-left{from{transform:translateX(-110%)}}
    @keyframes welcome-in-right{from{transform:translateX(110%)}}
-   @media(max-width:767px){.turf-welcome .welcome-character{top:10px;bottom:auto;width:clamp(56px,17vw,110px);max-height:102px}}
    .turf-welcome[data-turf-custom="true"] .welcome-character{width:min(35.1vw,610px);max-height:84vh}
    .turf-welcome[data-turf-custom="true"][data-turf-id="south-side-union"] .welcome-left,.turf-welcome[data-turf-custom="true"][data-turf-id="midlands-collective"] .welcome-right{width:min(42.1vw,732px)}
-   @media(max-width:767px){.turf-welcome[data-turf-custom="true"] .welcome-character{top:4px;width:clamp(70px,22.1vw,143px);max-height:136px}.turf-welcome[data-turf-custom="true"][data-turf-id="south-side-union"] .welcome-left,.turf-welcome[data-turf-custom="true"][data-turf-id="midlands-collective"] .welcome-right{width:clamp(84px,26.5vw,172px)}}
-   @media(prefers-reduced-motion:reduce){.turf-welcome .welcome-character{animation:none}}
+   @media(max-width:767px){
+    /* Ground the short mobile intro on the viewport, not the scrolling page. */
+    .turf-welcome .welcome-characters{display:block;position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none}
+    .turf-welcome .welcome-character{top:auto;bottom:0;width:clamp(126px,41vw,234px);max-height:44vh;max-height:44dvh;opacity:0;animation:none}
+    .turf-welcome[data-turf-custom="true"] .welcome-character{width:clamp(142px,45vw,270px);max-height:44vh;max-height:44dvh}
+    .turf-welcome[data-turf-custom="true"][data-turf-id="south-side-union"] .welcome-left,.turf-welcome[data-turf-custom="true"][data-turf-id="midlands-collective"] .welcome-right{width:clamp(160px,49vw,290px)}
+    .turf-welcome .welcome-left[data-character-ready="true"]{animation:welcome-mobile-left 2.8s ease-in-out both}
+    .turf-welcome .welcome-right[data-character-ready="true"]{animation:welcome-mobile-right 2.8s ease-in-out .12s both}
+    @keyframes welcome-mobile-left{0%,100%{transform:translateX(-115%);opacity:0}28%,62%{transform:translateX(0);opacity:1}}
+    @keyframes welcome-mobile-right{0%,100%{transform:translateX(115%);opacity:0}28%,62%{transform:translateX(0);opacity:1}}
+   }
+   @media(prefers-reduced-motion:reduce){
+    .turf-welcome .welcome-character{animation:none}
+   }
+   @media(max-width:767px) and (prefers-reduced-motion:reduce){
+    .turf-welcome .welcome-characters{display:none}
+   }
   `}</style>
-  <img key={'left-'+(turf?.id??'default')} src={turf?.left??DEFAULT_TURF_ART.left} alt="" aria-hidden="true" className="welcome-character welcome-left"/>
-  <img key={'right-'+(turf?.id??'default')} src={turf?.right??DEFAULT_TURF_ART.right} alt="" aria-hidden="true" className="welcome-character welcome-right"/>
+  <div className="welcome-characters" aria-hidden="true">
+   <img key={'left-'+(turf?.id??'default')} src={turf?.left??DEFAULT_TURF_ART.left} alt="" ref={readyWelcomeCharacter} onLoad={e=>readyWelcomeCharacter(e.currentTarget)} className="welcome-character welcome-left"/>
+   <img key={'right-'+(turf?.id??'default')} src={turf?.right??DEFAULT_TURF_ART.right} alt="" ref={readyWelcomeCharacter} onLoad={e=>readyWelcomeCharacter(e.currentTarget)} className="welcome-character welcome-right"/>
+  </div>
   <div className="relative z-10 mx-auto max-w-lg"><img src="https://teddylondon.xyz/turf-wars-assets/assets/turfwars_logo.webp" alt="Turf Wars" className="mx-auto mb-5 w-64 max-w-[65%]" />
    <section className="rounded-2xl border border-slate-600 bg-[#101a28ee] p-5 sm:p-7">
     <h1 className="text-center text-3xl font-black uppercase text-[#f8d479]">{turf?.welcome??'Welcome to Turf Wars'}</h1>
