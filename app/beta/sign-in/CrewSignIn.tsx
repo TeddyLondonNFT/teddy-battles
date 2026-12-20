@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { DEFAULT_TURF_ART, type DailyTurf } from '../../../lib/dailyTurf';
 import TestWeekPrizes from './TestWeekPrizes';
 
-type Provider={request:(args:{method:string;params?:unknown[]})=>Promise<unknown>;isCoinbaseWallet?:boolean;isMetaMask?:boolean;providers?:Provider[]};
+import { injectedProviders, injectedWalletName, MOBILE_WALLET_LINKS, type Provider } from '../../../lib/walletDiscovery';
 type Choice={name:string;provider:Provider};
-function walletPriority(choice:Choice){return choice.provider.isCoinbaseWallet||/coinbase/i.test(choice.name)?0:1;}
+function walletPriority(choice:Choice){return choice.provider.isCoinbaseWallet||choice.provider.isCoinbaseBrowser||/coinbase/i.test(choice.name)?0:1;}
 const ORIGIN='https://play.teddylondon.xyz';
 // Keep the already allowlisted, same-origin SIWE URI during wallet verification.
 const SIGN_IN_URL=ORIGIN+'/beta/sign-in';
@@ -33,6 +33,12 @@ function readyWelcomeCharacter(img:HTMLImageElement|null){
 export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
  const [choices,setChoices]=useState<Choice[]>([]),[chosen,setChosen]=useState<Provider|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[official,setOfficial]=useState(false),[ready,setReady]=useState(false);
  const selected=choices.find(c=>c.provider===chosen)??choices[0];
+ const walletDiscovery=useRef<(()=>void)|null>(null);
+ const [walletHelp,setWalletHelp]=useState('');
+ async function copyGameLink(){
+   try{await navigator.clipboard.writeText(HOME_URL);setWalletHelp('Game link copied. Paste it into your wallet’s browser.')}
+   catch{setWalletHelp('Enter play.teddylondon.xyz in your wallet’s browser.')}
+ }
  const [turf,setTurf]=useState<DailyTurf>(initialTurf);
  const [countdown,setCountdown]=useState('');
  const welcomeAudio=useRef<HTMLAudioElement|null>(null);
@@ -89,10 +95,33 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
    if(onOfficialPage){const clean=location.pathname==='/'?HOME_URL:SIGN_IN_URL;if(location.href!==clean)history.replaceState(history.state,'',clean);}
    const add=(provider:Provider,name:string)=>{if(typeof provider?.request!=='function')return;setChoices(old=>old.some(c=>c.provider===provider)?old:[...old,{provider,name:name.slice(0,80)}].sort((a,b)=>walletPriority(a)-walletPriority(b)))};
    const announce=(e:Event)=>{const d=(e as CustomEvent).detail;if(d?.provider&&d?.info?.name)add(d.provider,String(d.info.name))};
-   window.addEventListener('eip6963:announceProvider',announce);window.dispatchEvent(new Event('eip6963:requestProvider'));
-   const discover=()=>{const eth=(window as unknown as {ethereum?:Provider}).ethereum;const ps=eth?.providers??(eth?[eth]:[]);ps.forEach(p=>add(p,p.isCoinbaseWallet?'Coinbase Wallet':p.isMetaMask?'MetaMask':'Browser wallet'));setReady(true)};
-   const id=window.setTimeout(discover,500);discover();
-   return()=>{window.clearTimeout(id);window.removeEventListener('eip6963:announceProvider',announce)};
+   const discover=()=>{
+     window.dispatchEvent(new Event('eip6963:requestProvider'));
+     try{
+       const eth=(window as unknown as {ethereum?:Provider}).ethereum;
+       injectedProviders(eth).forEach(p=>add(p,injectedWalletName(p)));
+     }catch{/* An unavailable wallet must not block the app-link fallback. */}
+     setReady(true);
+   };
+   const visible=()=>{if(document.visibilityState==='visible')discover()};
+   walletDiscovery.current=discover;
+   window.addEventListener('eip6963:announceProvider',announce);
+   window.addEventListener('ethereum#initialized',discover);
+   window.addEventListener('focus',discover);
+   window.addEventListener('pageshow',discover);
+   document.addEventListener('visibilitychange',visible);
+   discover();
+   // Mobile wallet webviews sometimes inject the provider well after page load.
+   const poll=window.setInterval(discover,500);
+   const stop=window.setTimeout(()=>window.clearInterval(poll),10000);
+   return()=>{
+     window.clearInterval(poll);window.clearTimeout(stop);walletDiscovery.current=null;
+     window.removeEventListener('eip6963:announceProvider',announce);
+     window.removeEventListener('ethereum#initialized',discover);
+     window.removeEventListener('focus',discover);
+     window.removeEventListener('pageshow',discover);
+     document.removeEventListener('visibilitychange',visible);
+   };
  },[]);
  async function signIn(){
    if(busy||!official||!selected)return;
@@ -156,8 +185,22 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
     <p className="mt-2 text-center font-bold text-slate-300">Ranked beta · verify your wallet</p>
     <p className="mt-5 text-sm leading-relaxed text-slate-200">Sign one plain sign-in message to prove you own your wallet. No transaction, token approval, transfer or gas fee. Ranked battles will count towards the leaderboard and daily allowance.</p>
     {choices.length>1&&<label className="mt-4 block text-sm font-bold">Choose wallet<select className="mt-2 block w-full rounded-md border border-slate-600 bg-[#0b1420] p-3" value={selected?choices.indexOf(selected):0} disabled={busy} onChange={e=>setChosen(choices[Number(e.target.value)]?.provider??null)}>{choices.map((c,i)=><option value={i} key={i}>{c.name}</option>)}</select></label>}
-    <button type="button" disabled={!official||!choices.length||busy} onClick={signIn} className="mt-5 w-full rounded-lg bg-[#f7d17b] p-3 font-black text-black disabled:opacity-50">{busy?'Waiting for wallet / verifying…':'Sign in with '+(selected?.name||'wallet')}</button>
-    <div role="status" className="mt-4 text-sm text-slate-300">{!ready?null:!official?'Ranked sign-in is only available on the official play.teddylondon.xyz domain.':ready&&!choices.length?'No compatible wallet detected. Use your wallet’s in-app browser or browser extension.':error?<span className="text-red-300">{error} If you saw a warning, do not continue.</span>:busy?'Check your wallet and review the sign-in message.':null}</div>
+    {ready&&official&&!selected?<div className="mt-5" aria-label="Open in your wallet">
+      <p role="status" className="mb-3 text-sm text-slate-200">No wallet detected. On mobile, open Turf Wars in your wallet app to sign in.</p>
+      <div className="grid gap-2">
+       <a href={MOBILE_WALLET_LINKS.coinbase} className="block rounded-lg bg-[#f7d17b] p-3 text-center font-black text-black">Open Base / Coinbase Wallet</a>
+       <a href={MOBILE_WALLET_LINKS.metamask} className="block rounded-lg border border-[#f7d17b] bg-[#0b1420] p-3 text-center font-black text-[#f8d479]">Open MetaMask</a>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-slate-300">If X or another in-app browser blocks the link, open it in Chrome or Safari, or paste the game address into your wallet’s built-in browser. On desktop, enable your wallet extension.</p>
+      <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-[#f8d479]">
+       <button type="button" onClick={copyGameLink} className="underline">Copy game link</button>
+       <button type="button" onClick={()=>{walletDiscovery.current?.();setWalletHelp('Checked again. If no wallet appears, use your wallet’s built-in browser.')}} className="underline">Check again</button>
+      </div>
+      {walletHelp&&<p role="status" className="mt-2 text-center text-xs text-slate-300">{walletHelp}</p>}
+    </div>:<>
+     <button type="button" disabled={!ready||!official||!selected||busy} onClick={signIn} className="mt-5 w-full rounded-lg bg-[#f7d17b] p-3 font-black text-black disabled:opacity-50">{!ready?'Checking for wallet…':busy?'Waiting for wallet / verifying…':'Sign in with '+(selected?.name||'wallet')}</button>
+     <div role="status" className="mt-4 text-sm text-slate-300">{!ready?null:!official?'Ranked sign-in is only available on the official play.teddylondon.xyz domain.':error?<span className="text-red-300">{error} If you saw a warning, do not continue.</span>:busy?'Check your wallet and review the sign-in message.':null}</div>
+    </>}
    </section><nav className="mt-5 flex flex-wrap justify-center gap-4 text-sm text-[#f8d479]"><Link href="/play">Practice</Link><Link href="/play?view=leaderboard">Leaderboard</Link><Link href="/crew-league/rules">How to play</Link><Link href="/leagues">Classic leagues</Link></nav>
    <TestWeekPrizes/>
   </div>
