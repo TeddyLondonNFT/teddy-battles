@@ -130,16 +130,7 @@ export function resolveTurf(now: number, previewId: string | null | undefined, r
     preview: !!preview,
   };
 }
-// Safe initial playtest: Day 1 and 2 have verified uploads. Pause the new
-// rotation after Day 2 if the remaining release is not deployed in time.
-export const QUIET_PLAYTEST_DAYS = 2;
 export function dailyTurf(now: number = Date.now(), previewId?: string | null) {
-  const end = Date.parse(ROTATION_START + 'T00:00:00Z') + QUIET_PLAYTEST_DAYS * DAY;
-  const ready = TURFS.slice(0, QUIET_PLAYTEST_DAYS);
-  if (previewId && !ready.some(t => t.id === previewId)) {
-    const p=resolveTurf(now, previewId, null);
-    if(p.preview)return {...p,...DEFAULT_TURF_ART,voice:null,assetsReady:false};
-  }
-  return resolveTurf(now, previewId, now < end ? ROTATION_START : null);
+  return resolveTurf(now, previewId, ROTATION_START);
 }
 export type DailyTurf = ReturnType<typeof dailyTurf>;
