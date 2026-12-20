@@ -1,6 +1,6 @@
 # Daily Turf — artwork and launch checklist
 
-This is an isolated development feature; ranked production and the legacy leagues are unchanged. The rotation starts with Brooklyn on day 1 and South Side on day 2, then alternates through the remaining crews. All 20 welcome recordings and 19 new artwork sets are prepared. East End uses the existing original game scene. Quiet playtest start: 18 December 2026 (UTC); the daily turf resets at 00:00 UTC (09:00 Japan time).
+The ranked Crew League is live with the full daily rotation. Public Day 1 starts on the South Side, followed by Brooklyn on Day 2 and the remaining crews in the established order. All 20 welcome recordings and 19 new artwork sets are deployed. East End uses the existing original game scene. Public launch: 20 December 2026 (UTC); the daily turf resets at 00:00 UTC (09:00 Japan time).
 
 ## Artwork naming
 
@@ -17,8 +17,8 @@ The final user-supplied South Side Union left and Midlands Collective right char
 
 | Day | Crew | Folder slug |
 |---:|---|---|
-| 1 | The Brooklyn Front | `brooklyn-front` |
-| 2 | The South Side Union | `south-side-union` |
+| 1 | The South Side Union | `south-side-union` |
+| 2 | The Brooklyn Front | `brooklyn-front` |
 | 3 | The Northern Division | `northern-division` |
 | 4 | The Osaka Front | `osaka-front` |
 | 5 | The Detroit Division | `detroit-division` |
@@ -51,5 +51,5 @@ The final user-supplied South Side Union left and Midlands Collective right char
 ## Welcome audio
 All 20 original MP3s were validated and copied unchanged to their turf folder as `welcome.mp3`. `Tokyo.mp3` is mapped to East Tokyo; `harbourbay.mp3` is mapped to Harbor City. The welcome page tries playback automatically, with a replay button and wallet click fallback for browsers that block autoplay. The original ZIP is retained.
 
-## Quiet Day 1 playtest deployment
-Brooklyn and South Side art/audio are verified in this initial production release. The daily feature pauses safely after Day 2 if the full 20-turf deployment has not superseded it. The remaining full-quality assets are prepared locally and are being transferred. Existing ranked battles retain their original saved state.
+## Public launch
+All 20 turfs are deployed and rotate automatically. The main entry point is `/`; the previous `/beta/sign-in` route remains compatible. The December 18–19 test results and daily allowances remain intact. Saved matches retain their starting turf and bonuses.

@@ -42,9 +42,9 @@ export const CREWS: readonly Turf[] = [
   {id:'east-tokyo-firm', crew:'The East Tokyo Firm', welcome:'Welcome to East Tokyo', crewIndex:19},
 ];
 // Keep CREWS in metadata order; only the daily schedule is reordered.
-// Day one Brooklyn, day two South Side, followed by a mixed regional circuit.
+// Public launch: Day one South Side, day two Brooklyn, followed by a mixed regional circuit.
 export const TURF_ORDER = [
-  'brooklyn-front', 'south-side-union', 'northern-division', 'osaka-front',
+  'south-side-union', 'brooklyn-front', 'northern-division', 'osaka-front',
   'detroit-division', 'midlands-collective', 'yokohama-union', 'oakland-independents',
   'mersey-independent', 'shinjuku-alliance', 'queens-alliance', 'clyde-casuals',
   'kobe-independents', 'harbor-city-firm', 'south-coast-alliance', 'nagoya-division',
@@ -83,8 +83,8 @@ export function withHomeBonus<T extends Record<(typeof HOME_TRAITS)[number],numb
   return result;
 }
 
-// Quiet Day 1 playtest, approved 18 December 2026. Midnight UTC is the daily boundary.
-export const ROTATION_START: string | null = '2026-12-18';
+// Public Day 1 begins 20 December 2026. Midnight UTC is the daily boundary.
+export const ROTATION_START: string | null = '2026-12-20';
 const DAY = 86_400_000;
 
 export function rotationIndex(now: number, start: number, count: number): number {

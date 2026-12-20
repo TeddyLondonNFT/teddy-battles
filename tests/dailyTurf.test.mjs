@@ -35,18 +35,18 @@ test('incomplete config preserves original artwork; preview is non-ranked', () =
   assert.equal(p.live,false);
   assert.equal(dailyTurf(start,'not-real').preview,false);
 });
-test('approved launch date starts in Brooklyn, followed by South Side',()=>{
-  assert.equal(ROTATION_START,'2026-12-18');
+test('approved launch date starts in South Side, followed by Brooklyn',()=>{
+  assert.equal(ROTATION_START,'2026-12-20');
   const launch=Date.parse(ROTATION_START+'T00:00:00Z');
   assert.equal(dailyTurf(launch-1).live,false);
-  assert.equal(dailyTurf(launch).id,'brooklyn-front');
+  assert.equal(dailyTurf(launch).id,'south-side-union');
   assert.equal(dailyTurf(launch).live,true);
-  assert.equal(dailyTurf(launch+day).id,'south-side-union');
+  assert.equal(dailyTurf(launch+day).id,'brooklyn-front');
 });
 test('all 1,977 artwork numbers map to the verified twenty crew slots',()=>{
   assert.equal(CREWS.length,20);
-  assert.equal(TURFS[0].id,'brooklyn-front');
-  assert.equal(TURFS[1].id,'south-side-union');
+  assert.equal(TURFS[0].id,'south-side-union');
+  assert.equal(TURFS[1].id,'brooklyn-front');
   assert.equal(crewForArtwork(4).id,'northern-division');
   assert.equal(crewForArtwork(24).id,'northern-division');
   assert.equal(crewForArtwork(1977).id,'kobe-independents');
@@ -55,14 +55,14 @@ test('all 1,977 artwork numbers map to the verified twenty crew slots',()=>{
   for(let i=1;i<=1977;i++)counts[crewForArtwork(i).crewIndex]++;
   assert.deepEqual(counts,[...Array(17).fill(99),98,98,98]);
 });
-test('all twenty real home turfs rotate on UTC midnight, and day 21 returns to Brooklyn',()=>{
+test('all twenty real home turfs rotate on UTC midnight, and day 21 returns to South Side',()=>{
   assert.deepEqual(TURFS.map(t=>t.id),TURF_ORDER);
   assert.equal(new Set(TURF_ORDER).size,20);
   assert.equal(resolveTurf(start-1,null,'2026-12-20').id,'default');
   const dates=Array.from({length:21},(_,i)=>resolveTurf(start+i*day,null,'2026-12-20'));
-  assert.equal(dates[0].id,'brooklyn-front');
-  assert.equal(dates[1].id,'south-side-union');
-  assert.equal(dates[20].id,'brooklyn-front');
+  assert.equal(dates[0].id,'south-side-union');
+  assert.equal(dates[1].id,'brooklyn-front');
+  assert.equal(dates[20].id,'south-side-union');
   assert.deepEqual(dates.slice(0,20).map(t=>t.id),TURF_ORDER);
   for(const turf of dates.slice(0,20)){
     assert.equal(turf.live,true);
@@ -71,7 +71,7 @@ test('all twenty real home turfs rotate on UTC midnight, and day 21 returns to B
   }
 });
 test('every local artwork and welcome recording referenced by the twenty turfs exists',()=>{
-  for(const turf of TURFS.slice(0,2)){
+  for(const turf of TURFS){
     for(const key of ['background','left','right','voice']){
       const path=turf[key];
       assert.ok(path);
@@ -109,11 +109,12 @@ test('home advantage adds five to every stat, caps them, and does not mutate bas
   assert.equal(base.loyalty,40);
 });
 
-test('quiet test safely pauses after day 2 until assets finish uploading',()=>{
+test('daily rotation remains active after Day 2, with full artwork and audio',()=>{
  const launch=Date.parse(ROTATION_START+'T00:00:00Z');
- assert.equal(dailyTurf(launch+2*day).live,false);
+ assert.equal(dailyTurf(launch+2*day).live,true);
+ assert.equal(dailyTurf(launch+2*day).id,'northern-division');
  const future=dailyTurf(launch,'northern-division');
- assert.equal(future.assetsReady,false);
- assert.equal(future.voice,null);
- assert.deepEqual(future.background,DEFAULT_TURF_ART.background);
+ assert.equal(future.assetsReady,true);
+ assert.ok(future.voice.endsWith('/northern-division/welcome.mp3'));
+ assert.equal(dailyTurf(launch+20*day).id,'south-side-union');
 });
