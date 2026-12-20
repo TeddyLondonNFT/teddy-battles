@@ -11,7 +11,7 @@ export function NavBar() {
 
  const isStreetLeague =
   pathname.startsWith('/street-league') || pathname === '/whitelist';
-  const isHomePage = pathname === '/';
+  const isHomePage = pathname === '/' || pathname === '/leagues';
   const isOGLeague = pathname.startsWith('/og-league');
 
   return (

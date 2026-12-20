@@ -8,7 +8,10 @@ type Provider={request:(args:{method:string;params?:unknown[]})=>Promise<unknown
 type Choice={name:string;provider:Provider};
 function walletPriority(choice:Choice){return choice.provider.isCoinbaseWallet||/coinbase/i.test(choice.name)?0:1;}
 const ORIGIN='https://play.teddylondon.xyz';
+// Keep the already allowlisted, same-origin SIWE URI during wallet verification.
 const SIGN_IN_URL=ORIGIN+'/beta/sign-in';
+const HOME_URL=ORIGIN+'/';
+const isSignInPath=(path:string)=>path==='/'||/^\/beta\/sign-in\/?$/.test(path);
 const STATEMENT='Sign in to Teddy London Turf Wars ranked Crew battles. No transaction, NFT approval or gas fee.';
 function checkedWallet(p:Provider){
  return {request:async (args:{method:string;params?:unknown[]})=>{
@@ -76,9 +79,9 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
    return()=>window.clearInterval(timer);
  },[turf]);
  useEffect(()=>{
-   const onOfficialPage=location.origin===ORIGIN&&/^\/beta\/sign-in\/?$/.test(location.pathname);
+   const onOfficialPage=location.origin===ORIGIN&&isSignInPath(location.pathname);
    setOfficial(onOfficialPage);
-   if(onOfficialPage&&location.href!==SIGN_IN_URL)history.replaceState(history.state,'',SIGN_IN_URL);
+   if(onOfficialPage){const clean=location.pathname==='/'?HOME_URL:SIGN_IN_URL;if(location.href!==clean)history.replaceState(history.state,'',clean);}
    const add=(provider:Provider,name:string)=>{if(typeof provider?.request!=='function')return;setChoices(old=>old.some(c=>c.provider===provider)?old:[...old,{provider,name:name.slice(0,80)}].sort((a,b)=>walletPriority(a)-walletPriority(b)))};
    const announce=(e:Event)=>{const d=(e as CustomEvent).detail;if(d?.provider&&d?.info?.name)add(d.provider,String(d.info.name))};
    window.addEventListener('eip6963:announceProvider',announce);window.dispatchEvent(new Event('eip6963:requestProvider'));
@@ -90,8 +93,9 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
    if(busy||!official||!selected)return;
    playWelcome();
    setBusy(true);setError('');
+   const entryUrl=location.pathname==='/'?HOME_URL:SIGN_IN_URL;
    try{
-     if(location.origin!==ORIGIN||!/^\/beta\/sign-in\/?$/.test(location.pathname))throw Error('Open the official Crew League sign-in page.');
+     if(location.origin!==ORIGIN||!isSignInPath(location.pathname))throw Error('Open the official Crew League sign-in page.');
      if(location.href!==SIGN_IN_URL)history.replaceState(history.state,'',SIGN_IN_URL);
      const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
      if(!url||!key||new URL(url).hostname!=='gomkziyezkocilqxpphj.supabase.co')throw Error('Ranked sign-in is not configured.');
@@ -102,8 +106,8 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
      const r=await fetch('/beta/ranked-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'sign-in',token:data.session.access_token})});
      const result=await r.json();
      if(!r.ok)throw Error(result.error||'Ranked sign-in could not be verified.');
-     location.assign('/beta?mode=ranked');
-   }catch(e){setError(e instanceof Error?e.message:'Wallet sign-in was not completed.');setBusy(false)}
+     location.assign('/play?mode=ranked');
+   }catch(e){if(location.origin===ORIGIN&&location.href!==entryUrl)history.replaceState(history.state,'',entryUrl);setError(e instanceof Error?e.message:'Wallet sign-in was not completed.');setBusy(false)}
  }
  return <main data-turf-custom={turf.left.startsWith('/turfs/')&&turf.right.startsWith('/turfs/')?'true':'false'} data-turf-id={turf.id} className="turf-welcome min-h-screen relative isolate overflow-hidden px-4 py-6 sm:py-10 text-white bg-[#08121d]" style={{backgroundImage:`linear-gradient(#07121d33,#07121d59),url("${turf?.background??DEFAULT_TURF_ART.background}")`,backgroundSize:'cover',backgroundPosition:'center'}}>
   <style>{`
@@ -132,7 +136,7 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
     {choices.length>1&&<label className="mt-4 block text-sm font-bold">Choose wallet<select className="mt-2 block w-full rounded-md border border-slate-600 bg-[#0b1420] p-3" value={selected?choices.indexOf(selected):0} disabled={busy} onChange={e=>setChosen(choices[Number(e.target.value)]?.provider??null)}>{choices.map((c,i)=><option value={i} key={i}>{c.name}</option>)}</select></label>}
     <button type="button" disabled={!official||!choices.length||busy} onClick={signIn} className="mt-5 w-full rounded-lg bg-[#f7d17b] p-3 font-black text-black disabled:opacity-50">{busy?'Waiting for wallet / verifying…':'Sign in with '+(selected?.name||'wallet')}</button>
     <div role="status" className="mt-4 text-sm text-slate-300">{!ready?null:!official?'Ranked sign-in is only available on the official play.teddylondon.xyz domain.':ready&&!choices.length?'No compatible wallet detected. Use your wallet’s in-app browser or browser extension.':error?<span className="text-red-300">{error} If you saw a warning, do not continue.</span>:busy?'Check your wallet and review the sign-in message.':null}</div>
-   </section><nav className="mt-5 flex flex-wrap justify-center gap-4 text-sm text-[#f8d479]"><Link href="/beta">Practice</Link><Link href="/beta/wallet">Read-only wallet test</Link><Link href="/crew-league/rules">How to play</Link></nav>
+   </section><nav className="mt-5 flex flex-wrap justify-center gap-4 text-sm text-[#f8d479]"><Link href="/play">Practice</Link><Link href="/play?view=leaderboard">Leaderboard</Link><Link href="/crew-league/rules">How to play</Link><Link href="/leagues">Classic leagues</Link></nav>
   </div>
  </main>
 }

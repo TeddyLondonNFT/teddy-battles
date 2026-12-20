@@ -35,8 +35,8 @@ export default function CrewRulesPage() {
             Pick your Teddy, outsmart your rival and finish with more HP.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/beta" className="rounded-lg bg-[#f7d17b] px-5 py-3 text-sm font-black uppercase text-[#151515] transition-colors hover:bg-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">Play practice</Link>
-            <Link href="/beta?view=leaderboard" className="rounded-lg border border-slate-500 bg-[#101820]/90 px-5 py-3 text-sm font-bold transition-colors hover:border-[#f7d17b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">Leaderboard</Link>
+            <Link href="/play" className="rounded-lg bg-[#f7d17b] px-5 py-3 text-sm font-black uppercase text-[#151515] transition-colors hover:bg-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">Play practice</Link>
+            <Link href="/play?view=leaderboard" className="rounded-lg border border-slate-500 bg-[#101820]/90 px-5 py-3 text-sm font-bold transition-colors hover:border-[#f7d17b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">Leaderboard</Link>
           </div>
           <nav aria-label="Rules sections" className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-bold text-[#f7d17b]">
             <a href="#battle" className="underline underline-offset-4">Battles</a>
@@ -128,12 +128,12 @@ export default function CrewRulesPage() {
             <h3 className="font-black text-sky-200">Practice mode</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-200">Play as often as you like with demonstration stats. Practice uses no wallet, consumes no ranked allowance and never affects the leaderboard.</p>
           </div>
-          <Link href="/beta/sign-in" className="mt-4 inline-block text-sm font-bold text-[#f7d17b] underline underline-offset-4">Enter ranked Crew League</Link>
+          <Link href="/" className="mt-4 inline-block text-sm font-bold text-[#f7d17b] underline underline-offset-4">Enter ranked Crew League</Link>
         </section>
 
         <div className="flex flex-wrap justify-center gap-3 pb-2">
-          <Link href="/beta" className="rounded-lg bg-[#f7d17b] px-6 py-3 font-black uppercase text-[#151515] hover:bg-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">Choose your Teddy</Link>
-          <Link href="/beta?view=leaderboard" className="rounded-lg border border-slate-500 px-6 py-3 font-bold hover:border-[#f7d17b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">Leaderboard</Link>
+          <Link href="/play" className="rounded-lg bg-[#f7d17b] px-6 py-3 font-black uppercase text-[#151515] hover:bg-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">Choose your Teddy</Link>
+          <Link href="/play?view=leaderboard" className="rounded-lg border border-slate-500 px-6 py-3 font-bold hover:border-[#f7d17b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">Leaderboard</Link>
         </div>
         <footer className="text-center text-xs text-slate-400">TEDDY LONDON · TURF WARS 2.0</footer>
       </div>
