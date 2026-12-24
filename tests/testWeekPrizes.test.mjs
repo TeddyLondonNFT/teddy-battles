@@ -9,6 +9,14 @@ test('test week shows the six approved prizes in 3/2/1 order',()=>{
   assert.equal(TEST_WEEK_BONUS_COPY,'PLUS MYSTERY PRIZES FOR RANDOM PLAYERS');
   const teddys=TEST_WEEK_PRIZES.flatMap(group=>group.teddys);
   assert.equal(new Set(teddys.map(teddy=>teddy.src)).size,6);
+  assert.deepEqual(teddys.map(teddy=>teddy.src),[
+    '/prizes/test-week/first-1-flame.webp',
+    '/prizes/test-week/first-2.webp',
+    '/prizes/test-week/first-3.webp',
+    '/prizes/test-week/second-1.webp',
+    '/prizes/test-week/second-2-astronaut.webp',
+    '/prizes/test-week/third-1.webp',
+  ]);
   for(const teddy of teddys){
     assert.ok(teddy.alt);
     const bytes=readFileSync(new URL('../public'+teddy.src,import.meta.url));
