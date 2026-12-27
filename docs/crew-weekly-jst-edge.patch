@@ -1,0 +1,54 @@
+--- a/crew-ranked/index.ts
++++ b/crew-ranked/index.ts
+@@ -3,6 +3,7 @@
+ import { createMatch, resolve, view, TRAITS, ITEMS } from './engine.mjs';
+ import { makeWalletReader } from './wallet.mjs';
+ import { readDailyUsage } from './allowance.mjs';
++import { leagueSchedule, LEAGUE_CLOSED, LEAGUE_EXPIRED } from './leagueSchedule.ts';
+ const url = Deno.env.get('SUPABASE_URL')!;
+ const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+ const reader = makeWalletReader();
+@@ -16,6 +17,8 @@
+   const r=await fetch(url+'/rest/v1/'+path,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+   const j=await r.json();
+   if(!r.ok) {
++    if(j.message==='Weekly ranked league is closed')throw new HttpError(423,LEAGUE_CLOSED);
++    if(j.message==='Weekly ranked battle expired')throw new HttpError(410,LEAGUE_EXPIRED);
+     if(path==='rpc/crew_set_street_name'&&j.code==='23505')throw new HttpError(409,'That Street Name is already taken. Try another.');
+     if(j.message==='Daily ranked battle limit reached')throw new HttpError(429,'This Teddy has used its 3 ranked battles for today. Try again tomorrow (UTC).');
+     if(j.message==='Daily ranked Teddy lineup limit reached')throw new HttpError(429,'Your daily lineup is full (5 Teddys). Battle with a Teddy already in your lineup, or try a new one tomorrow (00:00 UTC).');
+@@ -54,6 +57,8 @@
+     if(raw.length>4096)throw new HttpError(413,'Request too large');
+     let b;try{b=JSON.parse(raw)}catch{throw new HttpError(400,'Invalid request')}
+     if(!b||typeof b!=='object')throw new HttpError(400,'Invalid request');
++    const league=leagueSchedule();
++    if(['usage','roster','start','turn','resume'].includes(b.action)&&!league.isOpen)throw new HttpError(423,LEAGUE_CLOSED);
+     const address=await wallet(req);
+     if(b.action==='set-profile'){
+       if(b.streetName!==null&&typeof b.streetName!=='string')throw new HttpError(400,'Enter a Street Name or leave it blank.');
+@@ -66,7 +71,7 @@
+     if(b.action==='usage'||b.action==='roster'){
+       const profilePromise=readStreetName(address).catch(()=>null);
+       const usagePromise=readDailyUsage(db,address,CAP,WALLET_TEDDY_CAP);
+-      const openPromise=db('crew_ranked_sessions?select=player_token_id&wallet_address=eq.'+address+'&finished_at=is.null');
++      const openPromise=db('crew_ranked_sessions?select=player_token_id&wallet_address=eq.'+address+'&finished_at=is.null&started_at=gte.'+encodeURIComponent(new Date(league.startsAt).toISOString()));
+       if(b.action==='usage'){
+         const [usage,open,streetName]=await Promise.all([usagePromise,openPromise,profilePromise]);
+         return reply({...usage,streetName,turf:dailyTurf(),openTokenIds:open.map((r:any)=>Number(r.player_token_id))});
+@@ -87,7 +92,7 @@
+     if(b.action==='start'){
+       if(!validToken(b.token))throw new HttpError(400,'Enter a valid Teddy NFT token ID.');
+       await owner(b.token,address);
+-      const existing=await db('crew_ranked_sessions?select=*&wallet_address=eq.'+address+'&player_token_id=eq.'+b.token+'&finished_at=is.null&limit=1');
++      const existing=await db('crew_ranked_sessions?select=*&wallet_address=eq.'+address+'&player_token_id=eq.'+b.token+'&finished_at=is.null&started_at=gte.'+encodeURIComponent(new Date(league.startsAt).toISOString())+'&limit=1');
+       if(existing.length)return reply(safe(existing[0]));
+       let id;
+       try{id=(await reader.metadata(b.token,null,AbortSignal.timeout(18000))).id}catch{throw new HttpError(502,'Could not verify revealed artwork. Please retry.')}
+@@ -107,6 +112,7 @@
+       const rows=await db('crew_ranked_sessions?select=*&battle_id=eq.'+b.matchId+'&wallet_address=eq.'+address+'&limit=1');
+       if(!rows.length)throw new HttpError(404,'Ranked match not found');
+       const row=rows[0];
++      if(row.state?.leagueExpired===true||(row.finished_at===null&&Date.parse(row.started_at)<league.startsAt))throw new HttpError(410,LEAGUE_EXPIRED);
+       await owner(row.player_token_id,address);
+       if(b.action==='resume'||row.finished_at!==null)return reply(safe(row));
+       if(!Number.isInteger(b.turn)||b.turn<0||b.turn>3)throw new HttpError(400,'Invalid turn');

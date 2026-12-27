@@ -119,10 +119,10 @@ export default function CrewRulesPage() {
             {[[5,'Teddys per wallet'],[3,'Battles per Teddy'],[15,'Max battles per wallet']].map(([number,label])=><div key={label} className="min-w-0 rounded-xl border border-[#f7d17b]/30 bg-[#101722] px-2 py-3 text-center sm:p-4"><p style={displayFont} className="text-4xl leading-none text-[#f7d17b] sm:text-5xl">{number}</p><p className="mt-2 text-xs leading-snug text-slate-200 sm:text-sm">{label}</p></div>)}
           </div>
           <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-slate-300 sm:text-base">
-            <li className="flex gap-2"><span className="text-[#f7d17b]" aria-hidden="true">•</span><span>Starting a ranked battle locks that Teddy into your daily Crew and uses one battle. Unfinished battles can be resumed without using a new battle.</span></li>
+            <li className="flex gap-2"><span className="text-[#f7d17b]" aria-hidden="true">•</span><span>Starting a ranked battle locks that Teddy into your daily Crew and uses one battle. Unfinished battles can be resumed within the same league week without using a new battle.</span></li>
             <li className="flex gap-2"><span className="text-[#f7d17b]" aria-hidden="true">•</span><span>Daily allowances reset at <strong>00:00 UTC</strong>. The three-battle limit follows the NFT even if it changes owners.</span></li>
             <li className="flex gap-2"><span className="text-[#f7d17b]" aria-hidden="true">•</span><span>One leaderboard entry per wallet. All completed ranked battles count towards total wins and accumulated HP. The leaderboard is ordered by wins, then total HP.</span></li>
-            <li className="flex gap-2"><span className="text-[#f7d17b]" aria-hidden="true">•</span><span>Weekly rankings reset each Monday at 00:00 UTC. Results count in the week the battle finishes. A wallet may receive at most one weekly prize.</span></li>
+            <li className="flex gap-2"><span className="text-[#f7d17b]" aria-hidden="true">•</span><span>The weekly league opens Monday at 00:00 Japan time (JST) and closes Saturday at midnight (Sunday 00:00 JST). Sunday is prize day: ranked battles are closed and final rankings remain visible. Only battles completed before the weekly cutoff count; unfinished battles expire without a result. The next week starts with a fresh leaderboard. A wallet may receive at most one weekly prize.</span></li>
           </ul>
           <div className="mt-5 rounded-xl border border-sky-400/30 bg-sky-950/30 p-4">
             <h3 className="font-black text-sky-200">Practice mode</h3>
@@ -140,3 +140,4 @@ export default function CrewRulesPage() {
     </main>
   );
 }
+

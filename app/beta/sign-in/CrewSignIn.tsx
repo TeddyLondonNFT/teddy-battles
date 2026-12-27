@@ -4,6 +4,7 @@ import {createClient} from '@supabase/supabase-js';
 import Link from 'next/link';
 import { DEFAULT_TURF_ART, type DailyTurf } from '../../../lib/dailyTurf';
 import TestWeekPrizes from './TestWeekPrizes';
+import { type LeagueSchedule } from '../../../lib/leagueSchedule';
 
 import { injectedProviders, injectedWalletName, MOBILE_WALLET_LINKS, type Provider } from '../../../lib/walletDiscovery';
 type Choice={name:string;provider:Provider};
@@ -30,7 +31,7 @@ function checkedWallet(p:Provider){
 function readyWelcomeCharacter(img:HTMLImageElement|null){
  if(img?.complete&&img.naturalWidth)img.dataset.characterReady='true';
 }
-export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
+export default function CrewSignIn({initialTurf,initialLeague}:{initialTurf:DailyTurf;initialLeague:LeagueSchedule}){
  const [choices,setChoices]=useState<Choice[]>([]),[chosen,setChosen]=useState<Provider|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[official,setOfficial]=useState(false),[ready,setReady]=useState(false);
  const selected=choices.find(c=>c.provider===chosen)??choices[0];
  const walletDiscovery=useRef<(()=>void)|null>(null);
@@ -40,6 +41,7 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
    catch{setWalletHelp('Enter play.teddylondon.xyz in your wallet’s browser.')}
  }
  const [turf,setTurf]=useState<DailyTurf>(initialTurf);
+ const [league,setLeague]=useState<LeagueSchedule>(initialLeague);
  const [countdown,setCountdown]=useState('');
  const welcomeAudio=useRef<HTMLAudioElement|null>(null);
  const welcomePlayed=useRef(false);
@@ -72,8 +74,8 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
      try{
        const response=await fetch(path,{cache:'no-store'});
        if(!response.ok)return;
-       const data:DailyTurf=await response.json();
-       if(!cancelled)setTurf(data);
+       const data:DailyTurf & {league?:LeagueSchedule}=await response.json();
+       if(!cancelled){setTurf(data);if(typeof data.league?.isOpen==="boolean")setLeague(data.league);}
      }catch{/* Original artwork is the fallback. */}
    }
    void load();
@@ -124,7 +126,7 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
    };
  },[]);
  async function signIn(){
-   if(busy||!official||!selected)return;
+   if(busy||!official||!selected||!league.isOpen)return;
    playWelcome();
    setBusy(true);setError('');
    const entryUrl=location.pathname==='/'?HOME_URL:SIGN_IN_URL;
@@ -182,7 +184,15 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
     {turf?.preview&&<p className="mt-2 text-center text-xs text-[#f8d479]">Turf preview{!turf.assetsReady?' · Artwork pending':''}</p>}
     {turf?.voice&&<button className="mx-auto mt-2 block text-sm text-[#f8d479] underline" type="button" onClick={()=>playWelcome(true)}>Play welcome</button>}
     {welcomeError&&<p role="status" className="mt-1 text-center text-xs text-slate-300">{welcomeError}</p>}
+    {!league.isOpen?<div className="mt-5 text-center" role="status">
+      <h2 className="text-2xl font-black uppercase text-[#f8d479]">Prize day</h2>
+      <p className="mt-2 text-sm leading-relaxed text-slate-200">Ranked battles are closed for Sunday. The final results are in!</p>
+      <p className="mt-2 text-sm font-bold text-[#f8d479]">Next league starts Monday at 00:00 JST.</p>
+      <Link href="/play?view=leaderboard" className="mt-5 block rounded-lg bg-[#f7d17b] p-3 font-black text-black">View final leaderboard</Link>
+      <Link href="/play" className="mt-3 block rounded-lg border border-[#f7d17b] bg-[#0b1420] p-3 font-black text-[#f8d479]">Play practice</Link>
+    </div>:<>
     <p className="mt-2 text-center font-bold text-slate-300">Ranked beta · verify your wallet</p>
+    <p className="mt-2 text-center text-xs text-[#f8d479]">League closes Saturday at midnight (JST) · Sunday prize day</p>
     <p className="mt-5 text-sm leading-relaxed text-slate-200">Sign one plain sign-in message to prove you own your wallet. No transaction, token approval, transfer or gas fee. Ranked battles will count towards the leaderboard and daily allowance.</p>
     {choices.length>1&&<label className="mt-4 block text-sm font-bold">Choose wallet<select className="mt-2 block w-full rounded-md border border-slate-600 bg-[#0b1420] p-3" value={selected?choices.indexOf(selected):0} disabled={busy} onChange={e=>setChosen(choices[Number(e.target.value)]?.provider??null)}>{choices.map((c,i)=><option value={i} key={i}>{c.name}</option>)}</select></label>}
     {ready&&official&&!selected?<div className="mt-5" aria-label="Open in your wallet">
@@ -201,9 +211,11 @@ export default function CrewSignIn({initialTurf}:{initialTurf:DailyTurf}){
      <button type="button" disabled={!ready||!official||!selected||busy} onClick={signIn} className="mt-5 w-full rounded-lg bg-[#f7d17b] p-3 font-black text-black disabled:opacity-50">{!ready?'Checking for wallet…':busy?'Waiting for wallet / verifying…':'Sign in with '+(selected?.name||'wallet')}</button>
      <div role="status" className="mt-4 text-sm text-slate-300">{!ready?null:!official?'Ranked sign-in is only available on the official play.teddylondon.xyz domain.':error?<span className="text-red-300">{error} If you saw a warning, do not continue.</span>:busy?'Check your wallet and review the sign-in message.':null}</div>
     </>}
-   </section><nav className="mt-5 flex flex-wrap justify-center gap-4 text-sm text-[#f8d479]"><Link href="/play">Practice</Link><Link href="/play?view=leaderboard">Leaderboard</Link><Link href="/crew-league/rules">How to play</Link><Link href="/leagues">Classic leagues</Link></nav>
+    </>}
+   </section><nav className="mt-5 flex flex-wrap justify-center gap-4 text-sm text-[#f8d479]">{league.isOpen&&<><Link href="/play">Practice</Link><Link href="/play?view=leaderboard">Leaderboard</Link></>}<Link href="/crew-league/rules">How to play</Link><Link href="/leagues">Classic leagues</Link></nav>
    <TestWeekPrizes/>
   </div>
  </main>
 }
+
 

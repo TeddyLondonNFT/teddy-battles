@@ -1,3 +1,4 @@
+import { leagueSchedule, LEAGUE_CLOSED } from '../../../lib/leagueSchedule';
 const ORIGIN='https://play.teddylondon.xyz';
 const COOKIE='crew_ranked_session';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
@@ -26,7 +27,9 @@ export async function POST(request:Request){
   if(!['identity','roster','usage','start','turn','resume','set-profile'].includes(body.action))return reply({error:'Unknown ranked action'},400);
   const token=request.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
   if(!validToken(token))return reply({error:'Sign in with your wallet to continue.'},401);
+  if(['usage','roster','start','turn','resume'].includes(body.action)&&!leagueSchedule().isOpen)return reply({error:LEAGUE_CLOSED},423);
   const result=await callRanked(token,body);
   return reply(result.data,result.status,result.status===401?{'Set-Cookie':cookie('',0)}:{});
  }catch{return reply({error:'Ranked service temporarily unavailable. Please retry.'},503)}
 }
+
